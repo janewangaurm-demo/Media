@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小麵包的大禮物</title>
+<style>
+:root{
+  --paper:#fbf3dc; --ink:#4a3526; --line:#8a6b4a; --accent:#d9822b;
+  --btn:#fff8e4; --verse:#f3e2b3; --sky:#f6c27a;
+}
+@media (prefers-color-scheme: dark){
+  :root{--paper:#2a2118; --ink:#f3e6cc; --line:#c9a66f; --accent:#f0a24f; --btn:#3a2d20; --verse:#43331f;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Kaiti TC","BiauKai","KaiTi","STKaiti","DFKai-SB","Noto Serif TC",serif;
+  font-size:1.3rem; line-height:1.9;
+  background-image:radial-gradient(rgba(138,107,74,.10) 1px,transparent 1px);
+  background-size:18px 18px;
+}
+main{max-width:640px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:1.9rem;text-align:center;margin:8px 0 14px;letter-spacing:.08em}
+.scene{
+  border:3px solid var(--line); border-radius:18px 24px 16px 26px / 24px 16px 26px 18px;
+  overflow:hidden; background:var(--sky); box-shadow:4px 5px 0 rgba(138,107,74,.35);
+}
+.scene svg{display:block;width:100%;height:auto}
+.story p{margin:.7em 0}
+.story{margin-top:16px;animation:in .5s ease}
+@keyframes in{from{opacity:0}to{opacity:1}}
+.choices{display:grid;gap:12px;margin-top:20px}
+button{
+  font:inherit; color:var(--ink); background:var(--btn);
+  border:3px solid var(--line); border-radius:22px 14px 24px 16px / 16px 24px 14px 22px;
+  padding:12px 18px; cursor:pointer; text-align:left; box-shadow:3px 4px 0 rgba(138,107,74,.35);
+  transition:transform .12s, box-shadow .12s;
+}
+button:hover{transform:translate(-1px,-2px);box-shadow:4px 6px 0 rgba(138,107,74,.4)}
+button:active{transform:translate(2px,3px);box-shadow:1px 1px 0 rgba(138,107,74,.4)}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.verse{
+  background:var(--verse); border:3px dashed var(--line); border-radius:16px;
+  padding:6px 18px; margin-top:20px;
+}
+.verse blockquote{margin:.6em 0;padding:0}
+.verse cite{display:block;font-style:normal;font-size:1.05rem;text-align:right;color:var(--line)}
+.learn{margin-top:16px;padding:4px 4px 4px 14px;border-left:5px solid var(--accent)}
+.again{margin-top:22px;text-align:center}
+.again button{text-align:center;background:var(--accent);color:#fff;border-color:var(--ink)}
+.found{text-align:center;font-size:1rem;color:var(--line);margin-top:14px}
+@media (prefers-reduced-motion:reduce){.story{animation:none}button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>小麵包的大禮物</h1>
+  <div class="scene" id="scene" role="img"></div>
+  <div class="story" id="story" aria-live="polite"></div>
+  <div class="found" id="found"></div>
+</main>
+
+<!-- 手繪線條濾鏡:讓圖畫看起來像用蠟筆畫的 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+</svg>
+
+<script>
+const INK="#4a3526";
+const person=(x,y,c,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-22" r="9" fill="#f5d2a8"/><path d="M-12 18 Q-12 -8 0 -10 Q12 -8 12 18Z" fill="${c}"/></g>`;
+const crowd=(y,dark)=>[40,85,130,175,230,285,335,375].map((x,i)=>person(x,y+(i%2)*8,["#c9663a","#6a8fb5","#7aa35f","#b87ab0"][i%4],.8+(i%3)*.1)).join("");
+const stars=`<g fill="#ffe27a"><circle cx="50" cy="30" r="3"/><circle cx="120" cy="60" r="2.5"/><circle cx="200" cy="25" r="3"/><circle cx="290" cy="55" r="3"/><circle cx="350" cy="25" r="2.5"/><circle cx="250" cy="90" r="2"/></g>`;
+const wrap=(bg,body)=>`<svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect width="400" height="240" fill="${bg}" stroke="none"/><g filter="url(#wob)">${body}</g></svg>`;
+const hill=(c)=>`<path d="M-10 190 Q100 120 200 170 Q300 120 410 180 L410 250 L-10 250Z" fill="${c}"/>`;
+
+const SCENES={
+ sunset:()=>wrap("#f6c27a",`<circle cx="300" cy="140" r="42" fill="#f08a3c"/>${hill("#8fb36a")}<path d="M60 70 q15 -12 30 0 q15 -12 30 0" fill="none"/><path d="M270 50 q10 -8 20 0 q10 -8 20 0" fill="none"/>${crowd(185)}`),
+ home:()=>wrap("#2f3d66",`${stars}<rect x="110" y="95" width="180" height="110" fill="#e9b97c"/><path d="M95 100 L200 35 L305 100Z" fill="#b5533c"/><rect x="170" y="140" width="60" height="65" fill="#8a5a36"/><rect x="125" y="115" width="36" height="32" fill="#ffe27a"/><rect x="240" y="115" width="36" height="32" fill="#ffe27a"/><circle cx="215" cy="175" r="3" fill="${INK}"/>`),
+ night:()=>wrap("#26335e",`${stars}<circle cx="335" cy="55" r="20" fill="#fff3b8"/>${hill("#4d6b4a")}${crowd(190)}<g fill="none" stroke="#ffe27a"><path d="M195 150 q-8 -10 0 -18 M205 150 q8 -10 0 -18"/></g>`),
+ share:()=>wrap("#f6d98a",`<g stroke="none" fill="#fff6c0" opacity=".7"><circle cx="200" cy="110" r="95"/></g>${hill("#8fb36a")}<ellipse cx="200" cy="120" rx="48" ry="30" fill="#e0a45a"/><path d="M175 112 q25 -12 50 0" fill="none"/><path d="M140 175 Q200 140 260 175 L260 215 L140 215Z" fill="#f5d2a8"/>${person(70,185,"#6a8fb5")}${person(335,185,"#c9663a")}<g fill="#e0a45a"><ellipse cx="90" cy="80" rx="22" ry="14"/><ellipse cx="310" cy="75" rx="22" ry="14"/></g>`),
+ keep:()=>wrap("#26335e",`${stars}${hill("#4d6b4a")}${person(200,185,"#6a8fb5",1.8)}<ellipse cx="200" cy="168" rx="28" ry="17" fill="#e0a45a"/><path d="M185 164 q15 -8 30 0" fill="none"/>${person(60,195,"#c9663a")}<path d="M300 150 q30 -10 55 8" fill="none"/><ellipse cx="340" cy="165" rx="26" ry="16" fill="#e0a45a"/><g fill="none" stroke="#ffe27a"><path d="M340 120 l0 -14 M312 130 l-10 -10 M368 130 l10 -10"/></g>`),
+ feast:()=>wrap("#ffe9a8",`<g stroke="none" fill="#fff8d0"><circle cx="200" cy="100" r="90"/></g>${hill("#8fb36a")}<g fill="#e0a45a"><ellipse cx="110" cy="190" rx="34" ry="22"/><ellipse cx="200" cy="200" rx="34" ry="22"/><ellipse cx="290" cy="190" rx="34" ry="22"/></g><g fill="#e0a45a"><ellipse cx="70" cy="165" rx="24" ry="16"/><ellipse cx="160" cy="165" rx="24" ry="16"/><ellipse cx="250" cy="165" rx="24" ry="16"/><ellipse cx="335" cy="165" rx="24" ry="16"/></g>${person(200,120,"#f2f2f2",1.3)}`)
+};
+
+const NODES={
+ start:{scene:"sunset",text:[
+  "我跟著爸爸媽媽,來到湖邊的山坡上。好多好多人都來聽耶穌說話。",
+  "聽著聽著,太陽慢慢下山了,天空變成橘色。",
+  "咕嚕~咕嚕~我的肚子在叫。"],
+  q:"我要怎麼辦呢?",
+  choices:[["回家吃晚餐","A"],["留下來繼續聽","stay"]]},
+ A:{scene:"home",ending:"回家吃晚餐",text:[
+  "我走回家,喝了熱熱的湯,覺得好舒服。",
+  "第二天,朋友跑來敲我的門,眼睛亮晶晶:「你知道嗎?昨天你走了以後,耶穌用五個餅、兩條魚,讓所有的人都吃飽了!」",
+  "我嚇了一跳,原來我錯過了這麼特別的事!可是沒關係,我很高興朋友來告訴我。"],
+  verses:[["約翰福音 1:46","腓力說:你來看!"],["約翰福音 6:12","他們吃飽了。"]],
+  learn:"好消息可以由朋友告訴我們。耶穌歡迎每一個人,就算我今天不在那裡,祂還是愛我。"},
+ stay:{scene:"night",text:[
+  "我決定留下來。天全黑了,大家的肚子都在叫。",
+  "耶穌的學生們說:「這裡有好多好多人,怎麼辦呢?」",
+  "安得烈問:「誰有食物可以分享嗎?」",
+  "我摸摸口袋……裡面有一個小麵包。那是媽媽給我的,是我自己的晚餐。"],
+  q:"我的小麵包……",
+  choices:[["把麵包拿出來分享","B"],["把麵包留給自己","C"]]},
+ B:{scene:"share",ending:"分享麵包",text:[
+  "我舉起手,把小麵包交給安得烈。他笑著帶我去見耶穌。",
+  "耶穌接過麵包,抬起頭謝謝天父,然後把麵包掰開,分給大家。",
+  "分了又分,怎麼分都分不完!最後每個人都吃飽了,還剩下滿滿十二個籃子。",
+  "我睜大眼睛看著。原來我小小的麵包,可以變成這麼大的禮物!"],
+  verses:[["約翰福音 6:9","在這裡有一個孩童,帶著五個大麥餅、兩條魚,只是分給這許多人還算什麼呢?"],["約翰福音 6:11","耶穌拿起餅來,祝謝了,就分給那坐著的人;分魚也是這樣,都隨著他們所要的。"]],
+  learn:"小小的東西交給耶穌,也可以變成大大的祝福。"},
+ C:{scene:"keep",ending:"留著自己的麵包",text:[
+  "我緊緊握著口袋裡的小麵包。我有一點害怕,也有一點捨不得,因為這是我唯一的晚餐。",
+  "這時候,我看見另一個小朋友把他的餅和魚拿出來,被帶去見耶穌。",
+  "耶穌謝謝天父,把食物分給大家,每個人都吃飽了。",
+  "耶穌也遞給我一塊熱熱的餅,對我笑一笑。我發現,耶穌愛我,不是因為我做了什麼。我低頭看看自己的麵包,心裡想:下次,我也想試試看分享。"],
+  verses:[["馬可福音 6:42","他們都吃,並且吃飽了。"],["馬太福音 6:32","你們需要這一切東西,你們的天父是知道的。"]],
+  learn:"不管我準備好了沒有,耶穌都願意照顧我。祂的愛,也邀請我們慢慢學會分享。"}
+};
+
+const seen=new Set();
+const $=id=>document.getElementById(id);
+function go(id){
+  const n=NODES[id];
+  $("scene").innerHTML=SCENES[n.scene]();
+  let h=n.text.map(t=>`<p>${t}</p>`).join("");
+  if(n.choices){
+    h+=`<p><strong>${n.q}</strong></p><div class="choices">`+
+       n.choices.map(c=>`<button data-to="${c[1]}">${c[0]}</button>`).join("")+`</div>`;
+  }else{
+    seen.add(id);
+    h+=`<div class="verse">`+n.verses.map(v=>`<blockquote>「${v[1]}」<cite>${v[0]}(和合本)</cite></blockquote>`).join("")+`</div>`;
+    h+=`<div class="learn">${n.learn}</div>`;
+    h+=`<div class="again"><button data-to="start">再玩一次,看看別的結局</button></div>`;
+  }
+  $("story").innerHTML=h;
+  $("found").textContent=seen.size?`已經發現 ${seen.size} / 3 個結局`:"";
+  $("story").querySelectorAll("button").forEach(b=>b.onclick=()=>{go(b.dataset.to);window.scrollTo({top:0,behavior:"smooth"})});
+}
+go("start");
+</script>
+</body>
+</html>
