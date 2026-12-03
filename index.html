@@ -78,6 +78,61 @@
       opacity: 0.75;
     }
 
+    button.btn {
+      width: 100%;
+      border: 0;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 18, 32, 0.85);
+      z-index: 10;
+    }
+
+    .modal.open { display: flex; }
+
+    .player {
+      position: relative;
+      height: min(85vh, 760px);
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      background: #000;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .player iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 16px;
+    }
+
+    .close {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--btn-text);
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .close:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+
     .story { background: var(--sun); }
     .game1 { background: var(--leaf); }
     .game2 { background: var(--coral); }
@@ -93,11 +148,11 @@
     <p class="sub">選一個你想開始的活動吧</p>
 
     <nav class="menu">
-      <!-- 按鈕一:前往影片頁面(story.html 內嵌 YouTube 影片) -->
-      <a class="btn story" href="story.html">
+      <!-- 按鈕一:直接在本頁彈出視窗播放 YouTube 影片 -->
+      <button type="button" class="btn story" id="playBtn">
         觀看故事影片
-        <small>播放 YouTube 影片</small>
-      </a>
+        <small>直接播放 YouTube 影片</small>
+      </button>
 
       <!-- 按鈕二:進入互動網頁 -->
       <a class="btn game1" href="game1.html">
@@ -112,5 +167,41 @@
       </a>
     </nav>
   </main>
+
+  <!-- 影片播放視窗 -->
+  <div class="modal" id="videoModal" role="dialog" aria-modal="true" aria-label="故事影片">
+    <div class="player">
+      <button type="button" class="close" id="closeBtn" aria-label="關閉影片">×</button>
+      <div id="frameBox" style="width:100%;height:100%;"></div>
+    </div>
+  </div>
+
+  <script>
+    // 影片 ID(來自 https://youtube.com/shorts/4DfFGCe1fNI)
+    var VIDEO_ID = "4DfFGCe1fNI";
+
+    var modal = document.getElementById("videoModal");
+    var box = document.getElementById("frameBox");
+
+    function openVideo() {
+      box.innerHTML =
+        '<iframe src="https://www.youtube.com/embed/' + VIDEO_ID +
+        '?autoplay=1&rel=0&playsinline=1" title="故事影片" ' +
+        'allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+      modal.classList.add("open");
+      document.getElementById("closeBtn").focus();
+    }
+
+    function closeVideo() {
+      modal.classList.remove("open");
+      box.innerHTML = ""; // 清空 iframe,影片就會停止播放
+      document.getElementById("playBtn").focus();
+    }
+
+    document.getElementById("playBtn").addEventListener("click", openVideo);
+    document.getElementById("closeBtn").addEventListener("click", closeVideo);
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeVideo(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeVideo(); });
+  </script>
 </body>
 </html>
