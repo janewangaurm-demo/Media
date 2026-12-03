@@ -151,6 +151,48 @@
     .want img.b { width: 44px; }
     .want img.f { width: 66px; }
 
+    /* 客人耐心條 */
+    .who {
+      flex: none;
+      width: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .patience {
+      width: 100%;
+      height: 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .patience i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--leaf);
+      transition: width 0.1s linear;
+    }
+
+    .patience.mid i { background: var(--sun); }
+    .patience.low i { background: var(--coral); }
+    .patience.low { animation: blink 0.6s infinite alternate; }
+    @keyframes blink { to { opacity: 0.55; } }
+
+    .person.leave {
+      animation: leave 0.8s ease-in forwards;
+    }
+
+    @keyframes leave {
+      to { transform: translateX(-70px); opacity: 0; filter: grayscale(1); }
+    }
+
+    .stat.happy b { color: var(--leaf); }
+    .stat.upset b { color: var(--coral); }
+
     /* 餐盤 */
     .plate {
       background: var(--paper);
@@ -278,7 +320,12 @@
 
     @media (max-width: 420px) {
       .person { font-size: 3.8rem; }
+      .who { width: 72px; }
       .want span { font-size: 1.3rem; }
+      .topbar { gap: 8px; }
+      .stat { font-size: 0.95rem; }
+      .stat b { font-size: 1.25rem; }
+      .home { font-size: 0.85rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -291,12 +338,16 @@
     <div class="topbar">
       <a class="home" href="index.html">‹ 回首頁</a>
       <div class="stat" id="timeStat">剩下 <b id="time">3:00</b></div>
-      <div class="stat">已滿足 <b id="score">0</b> 位</div>
+      <div class="stat happy">😊 <b id="score">0</b></div>
+      <div class="stat upset">😞 <b id="upset">0</b></div>
     </div>
     <div class="bar" id="bar"><i id="barFill"></i></div>
 
     <section class="customer" aria-live="polite">
-      <div class="person" id="person">🙂</div>
+      <div class="who">
+        <div class="patience" id="patience" aria-hidden="true"><i id="patienceFill"></i></div>
+        <div class="person" id="person">🙂</div>
+      </div>
       <div class="bubble" id="bubble">
         <div class="want" id="want"></div>
         <div class="msg" id="msg"></div>
@@ -328,7 +379,8 @@
       <h2>發食物小遊戲</h2>
       <p>客人會告訴你想要幾個麵包和幾條魚。<br>
         點下方的食物放進餐盤,數量正確再按「送餐」。<br>
-        放錯了?點餐盤裡的食物可以拿掉。</p>
+        放錯了?點餐盤裡的食物可以拿掉。<br>
+        留意客人頭上的耐心條,送餐太慢,客人會失望離開!</p>
       <p class="big">限時 3 分鐘,看你能服務幾位客人!</p>
       <button class="go" id="startBtn" type="button">開始遊戲</button>
     </div>
@@ -339,6 +391,7 @@
     <div class="card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
       <h2 id="endTitle">時間到!</h2>
       <p class="big">共滿足了<b id="finalScore">0</b>位客人的訂單</p>
+      <p>😞 另有 <b id="finalUpset">0</b> 位客人等太久,失望離開</p>
       <div class="row">
         <a class="back" href="index.html">回首頁</a>
         <button class="go" id="againBtn" type="button">再玩一次</button>
@@ -350,6 +403,9 @@
     var GAME_SECONDS = 180;       // 遊戲時間:3 分鐘
     var MAX_ORDER = 5;            // 一張訂單兩種食物加起來最多 5 個
     var MAX_PLATE = 8;            // 餐盤最多放幾個
+    var BASE_PATIENCE = 5;        // 每位客人的基本耐心(秒)
+    var PER_ITEM = 2.2;           // 訂單每多一個食物增加的耐心(秒)
+    var MIN_RAMP = 0.7;           // 遊戲接近尾聲時,耐心縮減到的比例(越小越難)
     var PEOPLE = ["👵", "👴", "👦", "👧", "👨‍🦰", "👩‍🦱", "🧔", "👩‍🦳", "👨‍🦲", "👩‍🦰", "🧑‍🦱", "👱‍♀️"];
 
     var $ = function (id) { return document.getElementById(id); };
@@ -361,6 +417,9 @@
     var order = { bread: 0, fish: 0 };
     var plate = { bread: 0, fish: 0 };
     var lastPerson = -1;
+    var upset = 0;
+    var custStart = 0;
+    var custLimit = 1;
 
     function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
@@ -395,6 +454,7 @@
       lastPerson = i;
 
       var p = $("person");
+      p.classList.remove("leave");
       p.textContent = PEOPLE[i];
       p.style.animation = "none";
       void p.offsetWidth;            // 重新觸發進場動畫
@@ -404,6 +464,13 @@
       plate = { bread: 0, fish: 0 };
       renderPlate();
       showOrder();
+
+      // 耐心時間:訂單越大越久,但越接近遊戲尾聲越短
+      var elapsed = 1 - Math.max(0, endAt - Date.now()) / (GAME_SECONDS * 1000);
+      var total = order.bread + order.fish;
+      custLimit = (BASE_PATIENCE + PER_ITEM * total) * 1000 * (1 - (1 - MIN_RAMP) * elapsed);
+      custStart = Date.now();
+      updatePatience(1);
       state = "playing";
     }
 
@@ -455,6 +522,23 @@
       }
     }
 
+    function updatePatience(frac) {
+      $("patienceFill").style.width = Math.max(0, frac) * 100 + "%";
+      var box = $("patience");
+      box.classList.toggle("mid", frac <= 0.6 && frac > 0.3);
+      box.classList.toggle("low", frac <= 0.3);
+    }
+
+    function customerLeaves() {
+      state = "feedback";
+      upset++;
+      $("upset").textContent = upset;
+      updatePatience(0);
+      setMsg("等太久了,我先走了…😞", "bad");
+      $("person").classList.add("leave");
+      setTimeout(function () { if (state === "feedback") nextCustomer(); }, 1000);
+    }
+
     function tick() {
       var left = Math.max(0, endAt - Date.now());
       var sec = Math.ceil(left / 1000);
@@ -463,18 +547,26 @@
       var low = sec <= 30;
       $("bar").classList.toggle("low", low);
       $("timeStat").classList.toggle("low", low);
-      if (left <= 0) endGame();
+      if (left <= 0) { endGame(); return; }
+
+      if (state === "playing") {
+        var frac = 1 - (Date.now() - custStart) / custLimit;
+        updatePatience(frac);
+        if (frac <= 0) customerLeaves();
+      }
     }
 
     function startGame() {
       score = 0;
       order = { bread: 0, fish: 0 };
+      upset = 0;
       $("score").textContent = "0";
+      $("upset").textContent = "0";
       $("startOverlay").classList.remove("open");
       $("endOverlay").classList.remove("open");
       endAt = Date.now() + GAME_SECONDS * 1000;
       clearInterval(timer);
-      timer = setInterval(tick, 200);
+      timer = setInterval(tick, 100);
       tick();
       nextCustomer();
     }
@@ -483,6 +575,7 @@
       clearInterval(timer);
       state = "over";
       $("finalScore").textContent = score;
+      $("finalUpset").textContent = upset;
       $("endOverlay").classList.add("open");
       $("againBtn").focus();
     }
