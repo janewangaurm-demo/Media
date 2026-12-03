@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>發食物小遊戲</title>
+  <style>
+    :root {
+      --bg: #1f3a5f;
+      --bg-deep: #14263f;
+      --ink: #fdf8ec;
+      --sun: #ffc94a;
+      --leaf: #5fd0a4;
+      --coral: #ff7a6b;
+      --dark: #14263f;
+      --paper: #fff6df;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% 0%, var(--bg) 0%, var(--bg-deep) 75%);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .game {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    button { font-family: inherit; cursor: pointer; border: 0; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+    /* 上方資訊列 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 700;
+    }
+
+    .home {
+      color: var(--ink);
+      text-decoration: none;
+      opacity: 0.8;
+      font-size: 0.95rem;
+    }
+
+    .stat { font-size: 1.1rem; }
+    .stat b { font-size: 1.5rem; color: var(--sun); font-variant-numeric: tabular-nums; }
+    .stat.low b { color: var(--coral); }
+
+    .bar {
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--leaf);
+      transition: width 0.25s linear, background 0.3s;
+    }
+
+    .bar.low i { background: var(--coral); }
+
+    /* 客人與訂單 */
+    .customer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 150px;
+    }
+
+    .person {
+      font-size: 5rem;
+      line-height: 1;
+      flex: none;
+      animation: walkin 0.35s ease-out;
+    }
+
+    @keyframes walkin {
+      from { transform: translateX(-40px); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+
+    .bubble {
+      position: relative;
+      flex: 1;
+      background: var(--paper);
+      color: var(--dark);
+      border-radius: 20px;
+      padding: 14px 16px;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .bubble::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      margin-top: -10px;
+      border: 10px solid transparent;
+      border-left: 0;
+      border-right-color: var(--paper);
+    }
+
+    .bubble.shake { animation: shake 0.4s; }
+    @keyframes shake {
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .bubble .msg { font-size: 0.95rem; font-weight: 700; min-height: 1.3em; }
+    .bubble .msg.ok { color: #1c8a5e; }
+    .bubble .msg.bad { color: #d4503f; }
+
+    .want {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      align-items: center;
+    }
+
+    .want span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+
+    .want img.b { width: 44px; }
+    .want img.f { width: 66px; }
+
+    /* 餐盤 */
+    .plate {
+      background: var(--paper);
+      border-radius: 20px;
+      min-height: 132px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 0 0 6px rgba(20, 38, 63, 0.08);
+    }
+
+    .plate .hint { color: rgba(20, 38, 63, 0.5); font-weight: 700; align-self: center; }
+
+    .plate button {
+      background: none;
+      padding: 2px;
+      border-radius: 10px;
+      animation: pop 0.15s ease-out;
+    }
+
+    @keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+    .plate img.b { width: 64px; display: block; }
+    .plate img.f { width: 98px; display: block; }
+
+    /* 食物來源 */
+    .foods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .food {
+      background: var(--sun);
+      color: var(--dark);
+      border-radius: 18px;
+      padding: 12px 8px 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .food.fish { background: var(--leaf); }
+    .food img { height: 70px; max-width: 100%; object-fit: contain; }
+    .food:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+
+    /* 操作鈕 */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 12px;
+    }
+
+    .act {
+      padding: 16px;
+      border-radius: 16px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--dark);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .act:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+    .act.clear { background: #cfd8e6; }
+    .act.serve { background: var(--coral); }
+
+    /* 開始 / 結束畫面 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(10, 18, 32, 0.88);
+      z-index: 10;
+    }
+
+    .overlay.open { display: flex; }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--paper);
+      color: var(--dark);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card h2 { font-size: 1.9rem; }
+    .card p { font-size: 1.05rem; line-height: 1.7; }
+    .card .big { font-size: 1.25rem; font-weight: 700; }
+    .card .big b { font-size: 3.2rem; color: #d4503f; margin: 0 6px; }
+
+    .card .row { display: flex; gap: 12px; }
+    .card .row > * { flex: 1; }
+
+    .card .go,
+    .card .back {
+      display: block;
+      padding: 16px;
+      border-radius: 16px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      text-decoration: none;
+      color: var(--dark);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    .card .go { background: var(--sun); }
+    .card .back { background: #cfd8e6; }
+
+    @media (max-width: 420px) {
+      .person { font-size: 3.8rem; }
+      .want span { font-size: 1.3rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="home" href="index.html">‹ 回首頁</a>
+      <div class="stat" id="timeStat">剩下 <b id="time">3:00</b></div>
+      <div class="stat">已滿足 <b id="score">0</b> 位</div>
+    </div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+
+    <section class="customer" aria-live="polite">
+      <div class="person" id="person">🙂</div>
+      <div class="bubble" id="bubble">
+        <div class="want" id="want"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </section>
+
+    <section class="plate" id="plate" aria-label="餐盤"></section>
+
+    <section class="foods">
+      <button class="food" id="addBread" type="button">
+        <img src="bread.png" alt="">
+        麵包
+      </button>
+      <button class="food fish" id="addFish" type="button">
+        <img src="fish.png" alt="">
+        魚
+      </button>
+    </section>
+
+    <section class="actions">
+      <button class="act clear" id="clearBtn" type="button">清空</button>
+      <button class="act serve" id="serveBtn" type="button">送餐</button>
+    </section>
+  </main>
+
+  <!-- 開始畫面 -->
+  <div class="overlay open" id="startOverlay">
+    <div class="card">
+      <h2>發食物小遊戲</h2>
+      <p>客人會告訴你想要幾個麵包和幾條魚。<br>
+        點下方的食物放進餐盤,數量正確再按「送餐」。<br>
+        放錯了?點餐盤裡的食物可以拿掉。</p>
+      <p class="big">限時 3 分鐘,看你能服務幾位客人!</p>
+      <button class="go" id="startBtn" type="button">開始遊戲</button>
+    </div>
+  </div>
+
+  <!-- 結束畫面 -->
+  <div class="overlay" id="endOverlay">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <h2 id="endTitle">時間到!</h2>
+      <p class="big">共滿足了<b id="finalScore">0</b>位客人的訂單</p>
+      <div class="row">
+        <a class="back" href="index.html">回首頁</a>
+        <button class="go" id="againBtn" type="button">再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var GAME_SECONDS = 180;       // 遊戲時間:3 分鐘
+    var MAX_ORDER = 5;            // 一張訂單兩種食物加起來最多 5 個
+    var MAX_PLATE = 8;            // 餐盤最多放幾個
+    var PEOPLE = ["👵", "👴", "👦", "👧", "👨‍🦰", "👩‍🦱", "🧔", "👩‍🦳", "👨‍🦲", "👩‍🦰", "🧑‍🦱", "👱‍♀️"];
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    var state = "idle";           // idle | playing | feedback | over
+    var score = 0;
+    var endAt = 0;
+    var timer = null;
+    var order = { bread: 0, fish: 0 };
+    var plate = { bread: 0, fish: 0 };
+    var lastPerson = -1;
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    // 產生訂單:大多數同時有麵包和魚,偶爾只要一種;總數 1~5 個
+    function makeOrder() {
+      var o, same;
+      do {
+        if (Math.random() < 0.8) {
+          var total = rand(2, MAX_ORDER);
+          var b = rand(1, total - 1);
+          o = { bread: b, fish: total - b };
+        } else {
+          var n = rand(1, MAX_ORDER);
+          o = Math.random() < 0.5 ? { bread: n, fish: 0 } : { bread: 0, fish: n };
+        }
+        same = o.bread === order.bread && o.fish === order.fish;
+      } while (same);
+      return o;
+    }
+
+    function showOrder() {
+      var html = "";
+      if (order.bread) html += '<span><img class="b" src="bread.png" alt="麵包">×' + order.bread + "</span>";
+      if (order.fish) html += '<span><img class="f" src="fish.png" alt="魚">×' + order.fish + "</span>";
+      $("want").innerHTML = html;
+      setMsg("", "");
+    }
+
+    function nextCustomer() {
+      var i;
+      do { i = rand(0, PEOPLE.length - 1); } while (i === lastPerson);
+      lastPerson = i;
+
+      var p = $("person");
+      p.textContent = PEOPLE[i];
+      p.style.animation = "none";
+      void p.offsetWidth;            // 重新觸發進場動畫
+      p.style.animation = "";
+
+      order = makeOrder();
+      plate = { bread: 0, fish: 0 };
+      renderPlate();
+      showOrder();
+      state = "playing";
+    }
+
+    function setMsg(text, kind) {
+      var m = $("msg");
+      m.textContent = text;
+      m.className = "msg" + (kind ? " " + kind : "");
+    }
+
+    function renderPlate() {
+      var box = $("plate");
+      var html = "";
+      var i;
+      for (i = 0; i < plate.bread; i++) {
+        html += '<button type="button" data-kind="bread" aria-label="拿掉一個麵包"><img class="b" src="bread.png" alt=""></button>';
+      }
+      for (i = 0; i < plate.fish; i++) {
+        html += '<button type="button" data-kind="fish" aria-label="拿掉一條魚"><img class="f" src="fish.png" alt=""></button>';
+      }
+      if (!html) html = '<span class="hint">點下面的食物放進餐盤</span>';
+      box.innerHTML = html;
+    }
+
+    function add(kind) {
+      if (state !== "playing") return;
+      if (plate.bread + plate.fish >= MAX_PLATE) {
+        setMsg("餐盤放滿了", "bad");
+        return;
+      }
+      plate[kind]++;
+      setMsg("", "");
+      renderPlate();
+    }
+
+    function serve() {
+      if (state !== "playing") return;
+      if (plate.bread === order.bread && plate.fish === order.fish) {
+        state = "feedback";
+        score++;
+        $("score").textContent = score;
+        setMsg("謝謝!好好吃的樣子 😋", "ok");
+        setTimeout(function () { if (state === "feedback") nextCustomer(); }, 800);
+      } else {
+        var b = $("bubble");
+        b.classList.remove("shake");
+        void b.offsetWidth;
+        b.classList.add("shake");
+        setMsg("數量好像不對喔,再檢查看看", "bad");
+      }
+    }
+
+    function tick() {
+      var left = Math.max(0, endAt - Date.now());
+      var sec = Math.ceil(left / 1000);
+      $("time").textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+      $("barFill").style.width = (left / (GAME_SECONDS * 1000) * 100) + "%";
+      var low = sec <= 30;
+      $("bar").classList.toggle("low", low);
+      $("timeStat").classList.toggle("low", low);
+      if (left <= 0) endGame();
+    }
+
+    function startGame() {
+      score = 0;
+      order = { bread: 0, fish: 0 };
+      $("score").textContent = "0";
+      $("startOverlay").classList.remove("open");
+      $("endOverlay").classList.remove("open");
+      endAt = Date.now() + GAME_SECONDS * 1000;
+      clearInterval(timer);
+      timer = setInterval(tick, 200);
+      tick();
+      nextCustomer();
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      state = "over";
+      $("finalScore").textContent = score;
+      $("endOverlay").classList.add("open");
+      $("againBtn").focus();
+    }
+
+    $("startBtn").addEventListener("click", startGame);
+    $("againBtn").addEventListener("click", startGame);
+    $("addBread").addEventListener("click", function () { add("bread"); });
+    $("addFish").addEventListener("click", function () { add("fish"); });
+    $("serveBtn").addEventListener("click", serve);
+    $("clearBtn").addEventListener("click", function () {
+      if (state !== "playing") return;
+      plate = { bread: 0, fish: 0 };
+      setMsg("", "");
+      renderPlate();
+    });
+    $("plate").addEventListener("click", function (e) {
+      if (state !== "playing") return;
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      plate[btn.dataset.kind]--;
+      setMsg("", "");
+      renderPlate();
+    });
+
+    renderPlate();
+  </script>
+</body>
+</html>
